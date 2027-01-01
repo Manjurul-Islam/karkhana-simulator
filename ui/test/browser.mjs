@@ -87,7 +87,8 @@ try {
     await check("detail");
     await page.keyboard.press("Escape");
     await click("Reset");
-    await page.waitForSelector(".waiting");
+    // Reset closes the scenario, so its panel shows the hint again.
+    await page.getByText("Save everything since the last reset").waitFor();
     await click("বাংলা");
     // A steady reading draws a flat line, which Playwright counts as hidden.
     await page.waitForSelector("article polyline", { state: "attached" });

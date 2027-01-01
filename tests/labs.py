@@ -142,7 +142,7 @@ def check_lab_3():
             time.sleep(1)
         finally:
             client.kill()
-        return client.communicate()[0].decode().split('\n')
+        return client.communicate()[0].decode().splitlines()
 
     for scenario, cause in (('boiler-fault.json', 'boiler fault, Burner lockout'),
                             ('power-cut.json', 'power cut')):
