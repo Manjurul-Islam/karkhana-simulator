@@ -1,0 +1,148 @@
+import { useState, useEffect, useRef } from "react";
+import { simulate, type Snapshot, type Command } from "./demo";
+export const demo = new URLSearchParams(location.search).get("demo") === "1";
+function initial() {
+  if (!demo) return [];
+  const data = [simulate()];
+  while (data.length < 181) data.push(simulate(data.at(-1)));
+  return data;
+}
+async function request(path: string, command?: Command) {
+  const response = await fetch("/api/" + path, {
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000),
+    ...(command
+      ? {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(command),
+        }
+      : {}),
+  });
+  const data = await response.json();
+  if (data?.error) throw new Error(data.error);
+  if (!response.ok) throw new Error("HTTP " + response.status);
+  return data;
+}
+function append(data: Snapshot[], s: Snapshot) {
+  const last = data.at(-1);
+  if (last === s) return data;
+  if (last && s.time_s < last.time_s) return [s];
+  return [...data.slice(-1799, last?.time_s === s.time_s ? -1 : undefined), s];
+}
+export function useFeed() {
+  const [data, set] = useState<Snapshot[]>(initial),
+    [online, status] = useState<boolean | null>(demo ? true : null),
+    [busy, lock] = useState(false),
+    [error, warn] = useState("");
+  const revision = useRef(0);
+  useEffect(() => {
+    if (demo) {
+      const timer = setInterval(
+        () => set((d) => append(d, simulate(d.at(-1)))),
+        1000,
+      );
+      return () => clearInterval(timer);
+    }
+    let closed = false,
+      ws: WebSocket | undefined,
+      last = 0,
+      loading = false,
+      historyReady = false;
+    function receive(s: Snapshot) {
+      if (closed || !Array.isArray(s?.machines) || !Number.isFinite(s.time_s))
+        return;
+      revision.current++;
+      last = Date.now();
+      status(true);
+      set((d) => append(d, s));
+    }
+    function connect() {
+      if (closed) return;
+      ws = new WebSocket(
+        (location.protocol === "https:" ? "wss://" : "ws://") +
+          location.host +
+          "/ws",
+      );
+      ws.onmessage = (e) => {
+        try {
+          receive(JSON.parse(e.data));
+        } catch {
+          ws?.close();
+        }
+      };
+      ws.onclose = () => {
+        if (!closed) setTimeout(connect, 3000);
+      };
+    }
+    async function refresh() {
+      if (closed || loading) return;
+      loading = true;
+      const version = revision.current;
+      if (!historyReady)
+        void request("history")
+          .then((rows: Snapshot[]) => {
+            if (closed || !Array.isArray(rows)) return;
+            historyReady = true;
+            set((d) =>
+              [
+                ...rows.filter(
+                  (r) =>
+                    Array.isArray(r.machines) &&
+                    r.time_s < (d[0]?.time_s ?? Infinity),
+                ),
+                ...d,
+              ].slice(-1800),
+            );
+          })
+          .catch(() => {});
+      try {
+        const s = await request("state");
+        if (revision.current === version) {
+          if (!Array.isArray(s?.machines)) throw Error();
+          receive(s);
+        }
+      } catch {
+        if (!closed && revision.current === version) status(false);
+      } finally {
+        loading = false;
+      }
+    }
+    void refresh();
+    connect();
+    const timer = setInterval(() => {
+      if (Date.now() - last > 2300) void refresh();
+    }, 1500);
+    return () => {
+      closed = true;
+      clearInterval(timer);
+      ws?.close();
+    };
+  }, []);
+  async function send(cmd: Command) {
+    if (!online || busy) return;
+    warn("");
+    if (demo) {
+      set((d) => append(d, simulate(d.at(-1), cmd)));
+      return;
+    }
+    lock(true);
+    const version = ++revision.current;
+    try {
+      const s = await request("control", cmd);
+      if (!Array.isArray(s?.machines)) throw Error();
+      const superseded = revision.current !== version;
+      revision.current++;
+      set((d) =>
+        superseded && d.at(-1)!.time_s > s.time_s && !("reset" in cmd)
+          ? d
+          : append(d, s),
+      );
+    } catch (e) {
+      warn(e instanceof Error && e.message ? e.message : "Control failed");
+    } finally {
+      lock(false);
+    }
+  }
+  return { data, online, disabled: !online || busy, error, send };
+}

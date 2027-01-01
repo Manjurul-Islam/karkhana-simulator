@@ -1,0 +1,13 @@
+*
+!Cargo.toml
+!Cargo.lock
+!src/
+!src/**
+!ui/
+!ui/**
+ui/node_modules
+ui/dist
+ui/.env*
+!LICENSE
+!NOTICE
+!THIRD_PARTY_NOTICES.txt
