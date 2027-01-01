@@ -2,11 +2,21 @@
 
 Notable changes to Karkhana Simulator. Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.3.0 - 2027-01-02
 
 ### Added
 
+- Downloads for Intel Macs and for Linux on 64-bit ARM, such as Raspberry Pi OS (64-bit) ([#4](https://github.com/Manjurul-Islam/karkhana-simulator/issues/4))
+- A ready-made Docker image for PCs and 64-bit ARM: `ghcr.io/manjurul-islam/karkhana-simulator`
 - Three guided labs in English and বাংলা, with questions, answers and example programs ([#3](https://github.com/Manjurul-Islam/karkhana-simulator/issues/3))
+
+### Changed
+
+- The Linux downloads no longer depend on system libraries, so they also run on older distributions and on Alpine
+
+### Fixed
+
+- `docker stop` and Ctrl+C now stop the container right away
 
 ## 0.2.0 - 2027-01-02
 

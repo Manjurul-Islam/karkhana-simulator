@@ -12,15 +12,23 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, macos-latest, windows-latest]
+        include:
+          # Static builds, so they do not depend on the Linux distribution.
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-15-intel, target: x86_64-apple-darwin }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
     runs-on: ${{ matrix.os }}
+    env:
+      CARGO_BUILD_TARGET: ${{ matrix.target }}
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
       - run: npm ci --prefix ui
-      - run: rustup target add wasm32-unknown-unknown
+      - run: rustup target add wasm32-unknown-unknown ${{ matrix.target }}
       - run: npm test --prefix ui
       - run: npm run build --prefix ui
       - run: cargo fmt --check
@@ -30,14 +38,21 @@ jobs:
       - name: Exercise packaged simulator
         shell: bash
         run: |
-          bin=target/release/karkhana-simulator
+          bin=target/${{ matrix.target }}/release/karkhana-simulator
           if [ "$RUNNER_OS" = Windows ]; then bin="$bin.exe"; fi
-          python tests/smoke.py "$bin"
-          python tests/labs.py "$bin"
+          python=$(command -v python || command -v python3)
+          "$python" tests/smoke.py "$bin"
+          "$python" tests/labs.py "$bin"
           mkdir bundle
           cp "$bin" README.md README.bn.md CHANGELOG.md LICENSE NOTICE THIRD_PARTY_NOTICES.txt bundle/
           cp -R docs examples bundle/
           tar -czf karkhana-${{ runner.os }}-${{ runner.arch }}.tar.gz -C bundle .
+      - name: Run on older and smaller Linux systems
+        if: runner.os == 'Linux'
+        run: |
+          for image in debian:11-slim ubuntu:20.04 alpine:3; do
+            docker run --rm -v "$PWD/bundle:/app:ro" -w /app "$image" ./karkhana-simulator run examples/scenarios/power-cut.json
+          done
       - uses: actions/upload-artifact@v7
         with:
           name: karkhana-${{ runner.os }}-${{ runner.arch }}
@@ -47,9 +62,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: docker build -t karkhana .
-      - run: |
-          docker run --rm -d -p 127.0.0.1:8986:8986 karkhana
-          curl -fsS --retry 5 --retry-connrefused http://127.0.0.1:8986/api/state | python3 -c 'import json,sys; assert len(json.load(sys.stdin)["machines"])==6'
+      - run: sh tests/container.sh karkhana
   audit:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest

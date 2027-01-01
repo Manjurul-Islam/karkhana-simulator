@@ -1,0 +1,9 @@
+# The published image. It holds the same static Linux programs as the release downloads.
+# Built by .github/workflows/image.yml. To build from source, use Dockerfile.
+FROM scratch
+ARG TARGETARCH
+COPY ${TARGETARCH}/karkhana-simulator ${TARGETARCH}/LICENSE ${TARGETARCH}/NOTICE ${TARGETARCH}/THIRD_PARTY_NOTICES.txt /
+ENV BIND=0.0.0.0
+EXPOSE 8986
+USER 65532:65532
+ENTRYPOINT ["/karkhana-simulator"]

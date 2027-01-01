@@ -233,6 +233,23 @@ async fn main() -> std::io::Result<()> {
     }
 }
 
+/// Ctrl+C or `docker stop`. In a container this is process 1, which ignores both unless it asks for them.
+async fn stop_requested() {
+    #[cfg(unix)]
+    {
+        use tokio::signal::unix::{signal, SignalKind};
+        if let Ok(mut terminate) = signal(SignalKind::terminate()) {
+            tokio::select! {
+                _ = terminate.recv() => return,
+                result = tokio::signal::ctrl_c() => if result.is_ok() { return },
+            }
+        }
+    }
+    if tokio::signal::ctrl_c().await.is_err() {
+        std::future::pending::<()>().await;
+    }
+}
+
 async fn serve() -> std::io::Result<()> {
     let port = option("PORT", 8986u16);
     let base = option("PLC_BASE", 15020u16);
@@ -272,7 +289,11 @@ async fn serve() -> std::io::Result<()> {
         "Karkhana Simulator | synthetic data only | http://{}",
         server.local_addr()?
     );
-    axum::serve(server, routes).await
+    // Do not wait for open WebSockets: they stay connected for as long as a dashboard is open.
+    tokio::select! {
+        result = axum::serve(server, routes) => result,
+        () = stop_requested() => Ok(()),
+    }
 }
 
 #[cfg(test)]

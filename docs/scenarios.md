@@ -36,6 +36,12 @@ Windows does not expand `*`, so name each file there. From source, use `cargo ru
 | 1 | At least one check failed |
 | 2 | A file could not be read or is not a valid scenario |
 
+With Docker, share the folder that holds your files:
+
+```sh
+docker run --rm -v "$PWD:/work:ro" ghcr.io/manjurul-islam/karkhana-simulator run /work/my-scenario.json
+```
+
 **Over HTTP**, to run a scenario against your own client:
 
 ```sh

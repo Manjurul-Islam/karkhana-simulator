@@ -12,9 +12,33 @@ Test a monitoring dashboard without a factory. Run six virtual machines, interru
 
 ## Start locally
 
-Get a packaged binary from [Releases](https://github.com/Manjurul-Islam/karkhana-simulator/releases), extract it and run `./karkhana-simulator` (Windows: `karkhana-simulator.exe`). The dashboard is embedded. No account, cloud service or separate database required.
+No account, cloud service or database is needed. The dashboard is inside the program.
 
-**Build from source** with Git, stable Rust and Node.js 24:
+### Download
+
+| System | File |
+| --- | --- |
+| Windows | [karkhana-Windows-X64.tar.gz](https://github.com/Manjurul-Islam/karkhana-simulator/releases/latest/download/karkhana-Windows-X64.tar.gz) |
+| Mac with Apple silicon (M1 or newer) | [karkhana-macOS-ARM64.tar.gz](https://github.com/Manjurul-Islam/karkhana-simulator/releases/latest/download/karkhana-macOS-ARM64.tar.gz) |
+| Mac with Intel | [karkhana-macOS-X64.tar.gz](https://github.com/Manjurul-Islam/karkhana-simulator/releases/latest/download/karkhana-macOS-X64.tar.gz) |
+| Linux on a PC | [karkhana-Linux-X64.tar.gz](https://github.com/Manjurul-Islam/karkhana-simulator/releases/latest/download/karkhana-Linux-X64.tar.gz) |
+| Linux on 64-bit ARM, such as Raspberry Pi OS (64-bit) | [karkhana-Linux-ARM64.tar.gz](https://github.com/Manjurul-Islam/karkhana-simulator/releases/latest/download/karkhana-Linux-ARM64.tar.gz) |
+
+Extract the file, open a terminal in that folder and run `./karkhana-simulator` (Windows: `.\karkhana-simulator.exe`). Then open **http://127.0.0.1:8986**. Stop with Ctrl+C.
+
+The programs are not signed, so your system may block the first start. On a Mac, run `xattr -d com.apple.quarantine karkhana-simulator` in the folder once. On Windows, choose **More info**, then **Run anyway**. To check a download first, compare it with `SHA256SUMS` on the [release page](https://github.com/Manjurul-Islam/karkhana-simulator/releases/latest).
+
+### Docker
+
+```sh
+docker run --rm -p 127.0.0.1:8986:8986 ghcr.io/manjurul-islam/karkhana-simulator
+```
+
+The image works on PCs and 64-bit ARM. It offers the dashboard, REST API and WebSocket. The virtual PLCs are not reachable from outside the container, so download the program if you need them.
+
+### Build from source
+
+You need Git, stable Rust and Node.js 24:
 
 ```sh
 git clone https://github.com/Manjurul-Islam/karkhana-simulator.git
@@ -23,15 +47,6 @@ npm ci --prefix ui
 npm run build --prefix ui
 cargo run --release --locked
 ```
-
-**Or use Docker** from the repository root:
-
-```sh
-docker build -t karkhana-simulator .
-docker run --rm -p 127.0.0.1:8986:8986 karkhana-simulator
-```
-
-Open **http://127.0.0.1:8986**. Stop with Ctrl+C. The container publishes only the dashboard, REST API and WebSocket. For PLC clients on your host, run the native binary instead.
 
 ## Try a two-minute lab
 

@@ -38,6 +38,12 @@ Windows-এ `*` কাজ করে না, তাই প্রতিটি ফ�
 | 1 | অন্তত একটি যাচাই ব্যর্থ |
 | 2 | ফাইল পড়া যায়নি বা সিনারিওটি সঠিক নয় |
 
+Docker দিয়ে চালাতে ফাইলের ফোল্ডারটি শেয়ার করুন:
+
+```sh
+docker run --rm -v "$PWD:/work:ro" ghcr.io/manjurul-islam/karkhana-simulator run /work/my-scenario.json
+```
+
 **HTTP দিয়ে**, নিজের ক্লায়েন্টের সঙ্গে চালাতে:
 
 ```sh
