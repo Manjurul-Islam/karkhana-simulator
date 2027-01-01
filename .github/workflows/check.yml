@@ -34,7 +34,7 @@ jobs:
           if [ "$RUNNER_OS" = Windows ]; then bin="$bin.exe"; fi
           python tests/smoke.py "$bin"
           mkdir bundle
-          cp "$bin" README.md LICENSE NOTICE THIRD_PARTY_NOTICES.txt bundle/
+          cp "$bin" README.md README.bn.md CHANGELOG.md LICENSE NOTICE THIRD_PARTY_NOTICES.txt bundle/
           cp -R docs examples bundle/
           tar -czf karkhana-${{ runner.os }}-${{ runner.arch }}.tar.gz -C bundle .
       - uses: actions/upload-artifact@v7

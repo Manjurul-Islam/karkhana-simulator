@@ -58,6 +58,31 @@ try {
     await click("Clear Fault");
     await click("Simulate Outage");
     await click("Restore Power");
+    const [download] = await Promise.all([
+      page.waitForEvent("download"),
+      click("Save File"),
+    ]);
+    const saved = await download.path();
+    // Three minutes of history, so the replay ends after nine ticks at 20x.
+    await page.setInputFiles("input[type=file]", saved);
+    await click("20×");
+    await page.getByText("Passed", { exact: true }).waitFor({ timeout: 15000 });
+    await check("scenario");
+    await page.setInputFiles("input[type=file]", {
+      name: "wrong.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        '{"name":"Wrong on purpose","steps":[{"at":0,"expect":{"machine":"boiler","alarm":"Burner lockout"}}]}',
+      ),
+    });
+    await page.getByText("0 s: boiler alarm is").waitFor();
+    await check("scenario-failed");
+    await page.setInputFiles("input[type=file]", {
+      name: "broken.json",
+      mimeType: "application/json",
+      buffer: Buffer.from("{"),
+    });
+    await page.getByText("not valid JSON").waitFor();
     await click("History");
     await check("detail");
     await page.keyboard.press("Escape");

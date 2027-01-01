@@ -2,7 +2,7 @@
 
 [![Build and test](https://github.com/Manjurul-Islam/karkhana-simulator/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Manjurul-Islam/karkhana-simulator/actions/workflows/check.yml) [![Latest release](https://img.shields.io/github/v/release/Manjurul-Islam/karkhana-simulator)](https://github.com/Manjurul-Islam/karkhana-simulator/releases/latest) [![License: Apache-2.0](https://img.shields.io/github/license/Manjurul-Islam/karkhana-simulator)](LICENSE)
 
-[বাংলা](README.bn.md) · [API reference](docs/api.md) · [Virtual PLCs](docs/protocols.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Roadmap](https://github.com/Manjurul-Islam/karkhana-simulator/issues?q=is%3Aissue+label%3Aroadmap)
+[বাংলা](README.bn.md) · [API reference](docs/api.md) · [Scenarios](docs/scenarios.md) · [Virtual PLCs](docs/protocols.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Roadmap](https://github.com/Manjurul-Islam/karkhana-simulator/issues?q=is%3Aissue+label%3Aroadmap)
 
 Test a monitoring dashboard without a factory. Run six virtual machines, interrupt power, and see whether your client can tell a single equipment fault from a plant outage. All readings are synthetic. Nothing connects to physical equipment.
 
@@ -41,6 +41,16 @@ Open **http://127.0.0.1:8986**. Stop with Ctrl+C. The container publishes only t
 4. Set speed to 5×. Watch the trend lines, pause and inspect the history. Reset to replay from the same seed.
 
 You can also inspect the effluent treatment plant, compressor, water softener and power house. These models illustrate software behavior, not validated process physics or industrial safety limits.
+
+## Record and replay
+
+Press **Save File** in the dashboard to turn everything since the last reset into a [scenario file](docs/scenarios.md). Open it again to replay the same readings, or run it as an automated test without the dashboard:
+
+```sh
+./karkhana-simulator run examples/scenarios/boiler-fault.json
+```
+
+It exits with 0 when every check passes and 1 when one fails, so it can go straight into a build.
 
 ## Build a client
 

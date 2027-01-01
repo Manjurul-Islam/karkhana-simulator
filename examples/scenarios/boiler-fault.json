@@ -1,0 +1,15 @@
+{
+  "name": "Boiler fault stops the dye batch",
+  "seed": 42,
+  "steps": [
+    {"at": 30, "expect": {"machine": "boiler", "running": true, "alarm": ""}},
+    {"at": 30, "machine": "boiler", "fault": true},
+    {"at": 31, "expect": {"machine": "boiler", "running": false, "alarm": "Burner lockout"}},
+    {"at": 31, "expect": {"machine": "compressor", "running": true, "alarm": ""}},
+    {"at": 90, "expect": {"machine": "dye", "alarm": "Low steam pressure"}},
+    {"at": 90, "expect": {"machine": "boiler", "metric": "pressure_bar", "below": 4}},
+    {"at": 90, "machine": "boiler", "fault": false},
+    {"at": 240, "expect": {"machine": "boiler", "metric": "pressure_bar", "above": 7}},
+    {"at": 240, "expect": {"machine": "dye", "running": true, "alarm": ""}}
+  ]
+}

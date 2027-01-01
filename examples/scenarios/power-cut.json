@@ -1,0 +1,18 @@
+{
+  "name": "A power cut stops all six machines",
+  "seed": 42,
+  "steps": [
+    {"at": 30, "outage": true},
+    {"at": 31, "expect": {"outage": true}},
+    {"at": 31, "expect": {"machine": "etp", "running": false, "fault": false, "alarm": "Site outage"}},
+    {"at": 31, "expect": {"machine": "dye", "running": false, "fault": false, "alarm": "Site outage"}},
+    {"at": 31, "expect": {"machine": "boiler", "running": false, "fault": false, "alarm": "Site outage"}},
+    {"at": 31, "expect": {"machine": "compressor", "running": false, "fault": false, "alarm": "Site outage"}},
+    {"at": 31, "expect": {"machine": "softener", "running": false, "fault": false, "alarm": "Site outage"}},
+    {"at": 31, "expect": {"machine": "power", "metric": "voltage_v", "below": 1}},
+    {"at": 120, "outage": false},
+    {"at": 121, "expect": {"machine": "power", "metric": "voltage_v", "above": 380}},
+    {"at": 121, "expect": {"machine": "dye", "running": true, "alarm": "Low instrument air"}},
+    {"at": 300, "expect": {"machine": "dye", "running": true, "alarm": ""}}
+  ]
+}

@@ -1,6 +1,6 @@
 # Contributing
 
-Start with a local build using the README. Try an outage or a machine fault before changing the model. Issues are welcome in English or বাংলা. Include the version, seed, simulated time, command sequence, expected outcome and what you observed. Use generated data only.
+Start with a local build using the README. Try an outage or a machine fault before changing the model. Issues are welcome in English or বাংলা. Attach a [scenario file](docs/scenarios.md) if you can: press **Save File** right after the problem appears. Otherwise include the seed, simulated time and command sequence. Add the version, what you expected and what you observed. Use generated data only.
 
 For a change, branch from main and add a regression test. Keep machine IDs, metric keys and protocol addresses stable. Document model assumptions, update both UI languages and include a screenshot for visual changes. Do not add vendor binaries, private data, physical device access or credentials.
 

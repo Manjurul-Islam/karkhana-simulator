@@ -231,6 +231,7 @@ html[lang="bn"] * {
   box-shadow: 0 1px 3px #0002;
 }
 .summary,
+.scenario,
 article,
 dialog {
   border: 1px solid var(--line);
@@ -279,6 +280,29 @@ strong em {
 .power button,
 footer button {
   font-size: var(--fs-label);
+}
+.scenario {
+  margin-top: 16px;
+  padding: 12px 14px 12px 22px;
+}
+.playing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  overflow-wrap: anywhere;
+}
+.playing h2 {
+  font-size: var(--fs-card);
+}
+.scenario .controls {
+  flex: none;
+}
+.scenario ul {
+  margin: 10px 0 2px;
+  padding-left: 18px;
+  color: var(--danger);
+  overflow-wrap: anywhere;
 }
 .section {
   margin: 24px 0 12px;
@@ -522,6 +546,17 @@ dd {
   .summary > div {
     padding: 12px;
     gap: 6px;
+  }
+  .scenario {
+    margin-top: 12px;
+    padding: 12px;
+  }
+  .scenario .row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .scenario .controls button {
+    flex: 1;
   }
   .power {
     flex-wrap: wrap;

@@ -2,22 +2,28 @@ import { useState, useEffect, useRef } from "react";
 import { loadEngine, type Snapshot, type Command } from "./demo";
 // Set by `npm run build:demo`. The normal build always talks to the local server.
 export const demo = import.meta.env.MODE === "demo";
-async function request(path: string, command?: Command) {
+async function request(path: string, body?: string) {
   const response = await fetch("/api/" + path, {
     cache: "no-store",
     signal: AbortSignal.timeout(5000),
-    ...(command
-      ? {
+    ...(body === undefined
+      ? {}
+      : {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(command),
-        }
-      : {}),
+          body,
+        }),
   });
-  const data = await response.json();
+  const text = await response.text();
+  let data;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new Error("HTTP " + response.status);
+  }
   if (data?.error) throw new Error(data.error);
   if (!response.ok) throw new Error("HTTP " + response.status);
-  return data;
+  return { data, text };
 }
 function append(data: Snapshot[], s: Snapshot) {
   const last = data.at(-1);
@@ -98,7 +104,7 @@ export function useFeed() {
       const version = revision.current;
       if (!historyReady)
         void request("history")
-          .then((rows: Snapshot[]) => {
+          .then(({ data: rows }: { data: Snapshot[] }) => {
             if (closed || !Array.isArray(rows)) return;
             historyReady = true;
             set((d) =>
@@ -114,7 +120,7 @@ export function useFeed() {
           })
           .catch(() => {});
       try {
-        const s = await request("state");
+        const { data: s } = await request("state");
         if (revision.current === version) {
           if (!Array.isArray(s?.machines)) throw Error();
           receive(s);
@@ -136,13 +142,18 @@ export function useFeed() {
       ws?.close();
     };
   }, []);
-  async function send(cmd: Command) {
+  async function post(
+    path: string,
+    body: string,
+    restarts: boolean,
+    local: () => Snapshot,
+  ) {
     if (!online || busy) return;
     warn("");
     if (demo) {
       try {
-        const s = engine.current!.control(cmd);
-        set((d) => append(d, s));
+        const s = local();
+        set((d) => (restarts ? [s] : append(d, s)));
       } catch (e) {
         warn(e instanceof Error ? e.message : "Control failed");
       }
@@ -151,12 +162,12 @@ export function useFeed() {
     lock(true);
     const version = ++revision.current;
     try {
-      const s = await request("control", cmd);
+      const { data: s } = await request(path, body);
       if (!Array.isArray(s?.machines)) throw Error();
       const superseded = revision.current !== version;
       revision.current++;
       set((d) =>
-        superseded && d.at(-1)!.time_s > s.time_s && !("reset" in cmd)
+        superseded && d.at(-1)!.time_s > s.time_s && !restarts
           ? d
           : append(d, s),
       );
@@ -166,5 +177,30 @@ export function useFeed() {
       lock(false);
     }
   }
-  return { data, online, disabled: !online || busy, error, send };
+  const send = (cmd: Command) =>
+    post("control", JSON.stringify(cmd), "reset" in cmd, () =>
+      engine.current!.control(cmd),
+    );
+  const openScenario = (file: string) =>
+    post("scenario", file, true, () => engine.current!.openScenario(file));
+  /** Everything done since the last reset, as file text. */
+  async function saveScenario() {
+    warn("");
+    try {
+      return demo
+        ? engine.current!.saveScenario()
+        : (await request("scenario")).text;
+    } catch (e) {
+      warn(e instanceof Error && e.message ? e.message : "Control failed");
+    }
+  }
+  return {
+    data,
+    online,
+    disabled: !online || busy,
+    error,
+    send,
+    openScenario,
+    saveScenario,
+  };
 }

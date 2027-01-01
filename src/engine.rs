@@ -52,6 +52,11 @@ impl Engine {
         }
     }
 
+    /// Simulated seconds since the start.
+    pub fn time(&self) -> f64 {
+        self.time
+    }
+
     /// A trip masks the run request until the fault is reset.
     pub fn control(&mut self, input: Value) -> Result<(), String> {
         let obj = input.as_object().ok_or("expected a command object")?;

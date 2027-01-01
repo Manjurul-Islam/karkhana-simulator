@@ -8,7 +8,7 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use karkhana_simulator::{protocols, session::Session};
+use karkhana_simulator::{protocols, scenario::Scenario, session::Session};
 use serde_json::{json, Value};
 use std::{
     collections::VecDeque,
@@ -89,6 +89,11 @@ impl Lab {
         }
         Ok(self.publish())
     }
+    fn open(&mut self, scenario: Scenario) -> Value {
+        self.session.open(scenario);
+        self.history.clear();
+        self.publish()
+    }
 }
 
 type Shared = Arc<Mutex<Lab>>;
@@ -115,7 +120,25 @@ async fn control(State(app): State<Shared>, headers: HeaderMap, Json(v): Json<Va
     }
     match app.lock().unwrap().apply(v) {
         Ok(s) => Json(s).into_response(),
-        Err(error) => (StatusCode::BAD_REQUEST, Json(json!({"error":error}))).into_response(),
+        Err(error) => rejected(error),
+    }
+}
+fn rejected(error: String) -> Response {
+    (StatusCode::BAD_REQUEST, Json(json!({ "error": error }))).into_response()
+}
+async fn save_scenario(State(app): State<Shared>) -> Response {
+    match app.lock().unwrap().session.recording() {
+        Ok(file) => ([("content-type", "application/json")], file).into_response(),
+        Err(error) => rejected(error),
+    }
+}
+async fn open_scenario(State(app): State<Shared>, headers: HeaderMap, file: String) -> Response {
+    if !permitted(&headers) {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    match Scenario::parse(&file) {
+        Ok(scenario) => Json(app.lock().unwrap().open(scenario)).into_response(),
+        Err(error) => rejected(error),
     }
 }
 async fn stream(State(app): State<Shared>, headers: HeaderMap, ws: WebSocketUpgrade) -> Response {
@@ -149,8 +172,68 @@ fn option<T: std::str::FromStr>(name: &str, default: T) -> T {
         .map(|v| v.parse().unwrap_or_else(|_| panic!("Invalid {name}")))
         .unwrap_or(default)
 }
+const USAGE: &str = "Usage:
+  karkhana-simulator                 start the dashboard, API and virtual PLCs
+  karkhana-simulator run FILE...     play scenario files and check the results
+
+`run` exits with 0 if every check passed, 1 if a check failed and 2 if a file is not valid.
+Settings (PORT, PLC_BASE, SEED, BIND) are environment variables. See README.md.";
+
+/// Play scenarios as fast as possible without opening any port. Returns the exit code.
+fn run(files: &[String]) -> i32 {
+    let mut code = 0;
+    for file in files {
+        let parsed = std::fs::read_to_string(file)
+            .map_err(|e| e.to_string())
+            .and_then(|text| Scenario::parse(&text));
+        let scenario = match parsed {
+            Ok(scenario) => scenario,
+            Err(error) => {
+                eprintln!("ERROR {file}: {error}");
+                code = 2;
+                continue;
+            }
+        };
+        let (name, checks) = (scenario.name.clone(), scenario.checks());
+        let mut session = Session::new(scenario.seed);
+        session.open(scenario);
+        while !session.finished() {
+            session.tick();
+        }
+        let failures = session.failures();
+        let passed = checks - failures.len();
+        let verdict = if failures.is_empty() { "PASS" } else { "FAIL" };
+        println!("{verdict}  {file}: {name} ({passed} of {checks} checks passed)");
+        for failure in failures {
+            println!("      {failure}");
+            code = code.max(1);
+        }
+    }
+    code
+}
+
 #[tokio::main]
 async fn main() -> std::io::Result<()> {
+    let args: Vec<String> = std::env::args().skip(1).collect();
+    match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
+        [] => serve().await,
+        ["run", _, ..] => std::process::exit(run(&args[1..])),
+        ["--version" | "-V"] => {
+            println!("karkhana-simulator {}", env!("CARGO_PKG_VERSION"));
+            Ok(())
+        }
+        ["--help" | "-h" | "help"] => {
+            println!("{USAGE}");
+            Ok(())
+        }
+        _ => {
+            eprintln!("{USAGE}");
+            std::process::exit(2)
+        }
+    }
+}
+
+async fn serve() -> std::io::Result<()> {
     let port = option("PORT", 8986u16);
     let base = option("PLC_BASE", 15020u16);
     let bind = option("BIND", std::net::Ipv4Addr::LOCALHOST);
@@ -175,6 +258,12 @@ async fn main() -> std::io::Result<()> {
         .route("/api/state", get(state))
         .route("/api/history", get(history))
         .route("/api/control", post(control))
+        .route(
+            "/api/scenario",
+            get(save_scenario)
+                .post(open_scenario)
+                .layer(DefaultBodyLimit::max(1024 * 1024)),
+        )
         .route("/ws", get(stream))
         .fallback(get(asset))
         .layer(DefaultBodyLimit::max(4096))

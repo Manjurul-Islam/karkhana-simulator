@@ -19,6 +19,8 @@ import {
   Activity01Icon,
   ChartLineIcon,
   Cancel01Icon,
+  Download01Icon,
+  FolderOpenIcon,
 } from "@hugeicons/core-free-icons";
 import type { Machine } from "./demo";
 import { demo, useFeed } from "./feed";
@@ -47,13 +49,15 @@ function App() {
       () => localStorage.getItem("ks.lang") === "bn",
     ),
     t = locale(bn);
-  const { data, online, disabled, error, send } = useFeed(),
+  const { data, online, disabled, error, send, openScenario, saveScenario } =
+      useFeed(),
     s = data.at(-1),
     machines = s?.machines ?? [];
   const [selection, select] = useState<string[]>([]),
     [filter, setFilter] = useState("all"),
     [range, setRange] = useState(0);
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useRef<HTMLDialogElement>(null),
+    picker = useRef<HTMLInputElement>(null);
   const chosen = machines.find((m) => m.id === selection[0]),
     metric =
       chosen?.metrics.find((x) => x.key === selection[1]) ?? chosen?.metrics[0];
@@ -66,6 +70,19 @@ function App() {
     setRange(0);
     dialog.current?.showModal();
   }
+  async function save() {
+    const file = await saveScenario();
+    if (!file) return;
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(
+      new Blob([file], { type: "application/json" }),
+    );
+    link.download = "karkhana-scenario.json";
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+  }
+  const play = s?.scenario;
+  const count = (n: number) => n.toLocaleString(bn ? "bn-BD" : "en");
   const name = (m: Machine) => (bn ? t(m.id) : m.name);
   const running = (m: Machine) => m.running && !s?.outage;
   const visible = machines.filter(
@@ -266,6 +283,83 @@ function App() {
                   </button>
                 </div>
               </div>
+            </section>
+            <section className="scenario" aria-label={t("Scenario", "সিনারিও")}>
+              <div className="row">
+                <div className="playing">
+                  <h2>{t("Scenario", "সিনারিও")}</h2>
+                  {play ? (
+                    <>
+                      <span
+                        className={
+                          "pill " +
+                          (play.failed
+                            ? "red"
+                            : play.finished
+                              ? "green"
+                              : "blue")
+                        }
+                      >
+                        {play.failed
+                          ? t("Failed", "ব্যর্থ")
+                          : play.finished
+                            ? t("Passed", "সফল")
+                            : t("Playing", "চলছে")}
+                      </span>
+                      <span>
+                        {play.name}
+                        <em>
+                          {" · "}
+                          {bn
+                            ? `${count(play.checks)}টির মধ্যে ${count(play.passed)}টি যাচাই সফল`
+                            : `${play.passed} of ${play.checks} checks passed`}
+                        </em>
+                      </span>
+                    </>
+                  ) : (
+                    <em>
+                      {t(
+                        "Save everything since the last reset, then replay it any time.",
+                        "শেষ রিসেটের পর যা করেছেন সেভ করুন, পরে আবার চালান।",
+                      )}
+                    </em>
+                  )}
+                </div>
+                <div className="controls">
+                  <button
+                    disabled={disabled}
+                    onClick={() => picker.current?.click()}
+                  >
+                    {icon(FolderOpenIcon)}
+                    {t("Open File", "ফাইল খুলুন")}
+                  </button>
+                  <button disabled={disabled} onClick={() => void save()}>
+                    {icon(Download01Icon)}
+                    {t("Save File", "ফাইল সেভ করুন")}
+                  </button>
+                  <input
+                    ref={picker}
+                    hidden
+                    type="file"
+                    accept=".json,application/json"
+                    onChange={async (e) => {
+                      const input = e.target,
+                        text = await input.files?.[0]?.text();
+                      // Lets the same file be opened again after an edit.
+                      input.value = "";
+                      if (text !== undefined) void openScenario(text);
+                    }}
+                  />
+                </div>
+              </div>
+              {!!play?.failed && (
+                <ul>
+                  {play.failures.map((text, i) => (
+                    <li key={i}>{text}</li>
+                  ))}
+                  {play.failed > play.failures.length && <li>…</li>}
+                </ul>
+              )}
             </section>
             <div className="row section">
               <h2>{t("Machines", "মেশিন")}</h2>

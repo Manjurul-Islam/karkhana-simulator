@@ -20,6 +20,15 @@ export type Snapshot = {
   speed: number;
   outage: boolean;
   machines: Machine[];
+  /** Present while a scenario file is open. */
+  scenario?: {
+    name: string;
+    checks: number;
+    passed: number;
+    failed: number;
+    failures: string[];
+    finished: boolean;
+  };
 };
 export type Command =
   | { machine: string; running: boolean }
@@ -35,27 +44,43 @@ type Exports = {
   output_len(): number;
   tick(): number;
   control(): number;
+  save_scenario(): number;
+  open_scenario(): number;
 };
 /** Run the Rust engine (src/browser.rs) from its WebAssembly build. */
 export async function loadEngine(bytes: BufferSource) {
   const { instance } = await WebAssembly.instantiate(bytes);
   const engine = instance.exports as Exports;
   // Calls can grow the memory, so take a new view of the buffer after each one.
-  const read = (at: number) =>
-    JSON.parse(
-      new TextDecoder().decode(
-        new Uint8Array(engine.memory.buffer, at, engine.output_len()),
-      ),
+  const text = (at: number) =>
+    new TextDecoder().decode(
+      new Uint8Array(engine.memory.buffer, at, engine.output_len()),
     );
+  function write(value: string) {
+    const bytes = new TextEncoder().encode(value);
+    const at = engine.input(bytes.length);
+    new Uint8Array(engine.memory.buffer, at, bytes.length).set(bytes);
+  }
+  function parse(reply: string) {
+    const value = JSON.parse(reply);
+    if (value.error) throw new Error(value.error);
+    return value;
+  }
   return {
-    tick: (): Snapshot => read(engine.tick()),
+    tick: (): Snapshot => parse(text(engine.tick())),
     control(command: Command): Snapshot {
-      const text = new TextEncoder().encode(JSON.stringify(command));
-      const at = engine.input(text.length);
-      new Uint8Array(engine.memory.buffer, at, text.length).set(text);
-      const reply = read(engine.control());
-      if (reply.error) throw new Error(reply.error);
-      return reply;
+      write(JSON.stringify(command));
+      return parse(text(engine.control()));
+    },
+    openScenario(file: string): Snapshot {
+      write(file);
+      return parse(text(engine.open_scenario()));
+    },
+    /** The file text as written by the engine. */
+    saveScenario(): string {
+      const file = text(engine.save_scenario());
+      parse(file);
+      return file;
     },
   };
 }

@@ -2,13 +2,16 @@
 
 Notable changes to Karkhana Simulator. Versions follow [Semantic Versioning](https://semver.org).
 
-## Unreleased
+## 0.2.0 - 2027-01-02
 
 ### Added
 
+- Scenarios: save what you did in the dashboard as a small file and replay it with identical readings, in the app or the browser demo ([#2](https://github.com/Manjurul-Islam/karkhana-simulator/issues/2))
+- `karkhana-simulator run FILE...` plays scenarios without opening a port and exits with pass or fail
+- `GET` and `POST /api/scenario`, and three example scenarios
+- `--help` and `--version`
 - Security policy, code of conduct, and issue and pull request templates
 - Clippy checks on every build, and a weekly build with a dependency audit
-
 - The demo is tested and published automatically from `main`
 
 ### Changed

@@ -28,6 +28,21 @@ test("invalid commands are rejected without breaking the engine", async () => {
   assert.equal(engine.tick().time_s, 1);
 });
 
+test("scenarios replay and record in the browser build", async () => {
+  const engine = await start();
+  const file = read("../../examples/scenarios/boiler-fault.json").toString();
+  let s = engine.openScenario(file);
+  while (!s.scenario.finished) s = engine.tick();
+  assert.deepEqual([s.scenario.passed, s.scenario.failed], [7, 0]);
+  const saved = engine.saveScenario();
+  let again = engine.openScenario(saved);
+  while (!again.scenario.finished) again = engine.tick();
+  assert.equal(again.scenario.failed, 0);
+  assert.deepEqual(again.machines, s.machines);
+  assert.throws(() => engine.openScenario("{"), /not valid JSON/);
+  assert.equal(engine.control({ reset: true }).scenario, undefined);
+});
+
 test("every name, reading and alarm has a Bangla translation", async () => {
   const engine = await start(),
     bangla = locale(true),

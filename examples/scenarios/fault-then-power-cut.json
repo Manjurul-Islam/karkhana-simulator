@@ -1,0 +1,12 @@
+{
+  "name": "A boiler fault is still there after a power cut",
+  "seed": 7,
+  "steps": [
+    {"at": 20, "machine": "boiler", "fault": true},
+    {"at": 60, "outage": true},
+    {"at": 61, "expect": {"machine": "boiler", "fault": true, "alarm": "Site outage"}},
+    {"at": 90, "outage": false},
+    {"at": 91, "expect": {"machine": "boiler", "running": false, "fault": true, "alarm": "Burner lockout"}},
+    {"at": 91, "expect": {"machine": "softener", "running": true, "fault": false, "alarm": ""}}
+  ]
+}

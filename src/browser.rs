@@ -1,6 +1,7 @@
 //! Minimal WebAssembly interface for the browser demo. JSON in, JSON out, no generated bindings.
 //!
 //! Each call leaves UTF-8 JSON in the output buffer: read `output_len()` bytes at the returned address.
+use crate::scenario::Scenario;
 use crate::session::Session;
 use serde_json::{json, Value};
 use std::cell::RefCell;
@@ -46,6 +47,36 @@ pub extern "C" fn tick() -> *const u8 {
         p.session.tick();
         let s = p.session.snapshot();
         p.respond(s)
+    })
+}
+
+/// Everything done since the last reset, as a scenario file.
+#[no_mangle]
+pub extern "C" fn save_scenario() -> *const u8 {
+    PAGE.with_borrow_mut(|p| match p.session.recording() {
+        Ok(file) => {
+            p.output = file.into_bytes();
+            p.output.as_ptr()
+        }
+        Err(error) => p.respond(json!({ "error": error })),
+    })
+}
+
+/// Play the scenario file in the input buffer. Responds like `control`.
+#[no_mangle]
+pub extern "C" fn open_scenario() -> *const u8 {
+    PAGE.with_borrow_mut(|p| {
+        let result = std::str::from_utf8(&p.input)
+            .map_err(|e| e.to_string())
+            .and_then(Scenario::parse);
+        let reply = match result {
+            Ok(scenario) => {
+                p.session.open(scenario);
+                p.session.snapshot()
+            }
+            Err(error) => json!({ "error": error }),
+        };
+        p.respond(reply)
     })
 }
 

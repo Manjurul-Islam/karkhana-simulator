@@ -6,7 +6,7 @@ body:
     id: steps
     attributes:
       label: Steps to reproduce
-      description: List the commands or buttons in order, with the simulated time if it matters.
+      description: Paste a scenario file if you can (Save File in the dashboard). Otherwise list the commands or buttons in order, with the simulated time if it matters.
     validations:
       required: true
   - type: textarea
