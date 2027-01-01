@@ -20,6 +20,7 @@ jobs:
         with:
           node-version: 24
       - run: npm ci --prefix ui
+      - run: rustup target add wasm32-unknown-unknown
       - run: npm test --prefix ui
       - run: npm run build --prefix ui
       - run: cargo fmt --check

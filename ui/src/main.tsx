@@ -195,14 +195,21 @@ function App() {
         </div>
         {online === false && (
           <p role="alert">
-            {t(
-              "Server unavailable. Retrying automatically.",
-              "সার্ভারে সংযোগ নেই। আবার চেষ্টা করা হচ্ছে।",
-            )}{" "}
-            {s ? (
+            {demo
+              ? t(
+                  "The demo could not load. Refresh the page to try again.",
+                  "ডেমো লোড হয়নি। পেজটি রিফ্রেশ করে আবার চেষ্টা করুন।",
+                )
+              : t(
+                  "Server unavailable. Retrying automatically.",
+                  "সার্ভারে সংযোগ নেই। আবার চেষ্টা করা হচ্ছে।",
+                )}{" "}
+            {demo ? null : s ? (
               t("Showing the last readings.", "শেষ রিডিং দেখানো হচ্ছে।")
             ) : (
-              <a href="?demo=1">{t("Open Demo", "ডেমো খুলুন")}</a>
+              <a href="https://manjurul-islam.github.io/karkhana-simulator/">
+                {t("Open Demo", "ডেমো খুলুন")}
+              </a>
             )}
           </p>
         )}

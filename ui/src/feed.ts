@@ -1,12 +1,7 @@
 import { useState, useEffect, useRef } from "react";
-import { simulate, type Snapshot, type Command } from "./demo";
-export const demo = new URLSearchParams(location.search).get("demo") === "1";
-function initial() {
-  if (!demo) return [];
-  const data = [simulate()];
-  while (data.length < 181) data.push(simulate(data.at(-1)));
-  return data;
-}
+import { loadEngine, type Snapshot, type Command } from "./demo";
+// Set by `npm run build:demo`. The normal build always talks to the local server.
+export const demo = import.meta.env.MODE === "demo";
 async function request(path: string, command?: Command) {
   const response = await fetch("/api/" + path, {
     cache: "no-store",
@@ -31,18 +26,40 @@ function append(data: Snapshot[], s: Snapshot) {
   return [...data.slice(-1799, last?.time_s === s.time_s ? -1 : undefined), s];
 }
 export function useFeed() {
-  const [data, set] = useState<Snapshot[]>(initial),
-    [online, status] = useState<boolean | null>(demo ? true : null),
+  const [data, set] = useState<Snapshot[]>([]),
+    [online, status] = useState<boolean | null>(null),
     [busy, lock] = useState(false),
     [error, warn] = useState("");
-  const revision = useRef(0);
+  const revision = useRef(0),
+    engine = useRef<Awaited<ReturnType<typeof loadEngine>>>(undefined);
   useEffect(() => {
     if (demo) {
-      const timer = setInterval(
-        () => set((d) => append(d, simulate(d.at(-1)))),
-        1000,
-      );
-      return () => clearInterval(timer);
+      let timer: ReturnType<typeof setInterval> | undefined,
+        gone = false;
+      void (async () => {
+        try {
+          const file = await fetch(
+            "./engine.wasm?v=" + import.meta.env.VITE_ENGINE,
+          );
+          if (!file.ok) throw new Error("HTTP " + file.status);
+          const sim = await loadEngine(await file.arrayBuffer());
+          if (gone) return;
+          engine.current = sim;
+          // Start with three minutes of history so the charts are not empty.
+          set(Array.from({ length: 180 }, () => sim.tick()));
+          status(true);
+          timer = setInterval(() => {
+            const s = sim.tick();
+            set((d) => append(d, s));
+          }, 1000);
+        } catch {
+          if (!gone) status(false);
+        }
+      })();
+      return () => {
+        gone = true;
+        clearInterval(timer);
+      };
     }
     let closed = false,
       ws: WebSocket | undefined,
@@ -123,7 +140,12 @@ export function useFeed() {
     if (!online || busy) return;
     warn("");
     if (demo) {
-      set((d) => append(d, simulate(d.at(-1), cmd)));
+      try {
+        const s = engine.current!.control(cmd);
+        set((d) => append(d, s));
+      } catch (e) {
+        warn(e instanceof Error ? e.message : "Control failed");
+      }
       return;
     }
     lock(true);

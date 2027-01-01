@@ -105,8 +105,9 @@ impl Engine {
         }
         let steps = seconds.ceil().min(86400.) as usize;
         let dt = seconds / steps as f64;
-        let lag =
-            |current: f64, target: f64, tau: f64| target + (current - target) * (-dt / tau).exp();
+        let lag = |current: f64, target: f64, tau: f64| {
+            target + (current - target) * libm::exp(-dt / tau)
+        };
         for _ in 0..steps {
             self.time = (self.time + dt).min(end);
             let w = self.wave(17.);
@@ -149,7 +150,7 @@ impl Engine {
             && !self.faults[i]
     }
     fn wave(&self, scale: f64) -> f64 {
-        (self.phase + self.time / scale).sin()
+        libm::sin(self.phase + self.time / scale)
     }
     pub fn snapshot(&self) -> Value {
         let [etp, dye, boiler, air, water, power] =

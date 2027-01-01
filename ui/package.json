@@ -5,9 +5,10 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build --base ./",
+    "build:demo": "node build-demo.mjs",
     "preview": "vite preview",
-    "test": "node --test test/demo.mjs",
-    "test:browser": "npm run build && node test/browser.mjs"
+    "test": "npm run build:demo && node --test test/demo.mjs",
+    "test:browser": "npm run build:demo && node test/browser.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.2",

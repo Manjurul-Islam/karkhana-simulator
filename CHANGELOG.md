@@ -9,9 +9,18 @@ Notable changes to Karkhana Simulator. Versions follow [Semantic Versioning](htt
 - Security policy, code of conduct, and issue and pull request templates
 - Clippy checks on every build, and a weekly build with a dependency audit
 
+- The demo is tested and published automatically from `main`
+
 ### Changed
 
+- The browser demo runs the same Rust engine as the app, compiled to WebAssembly. It previously used a separate model with different readings. ([#1](https://github.com/Manjurul-Islam/karkhana-simulator/issues/1))
+- A seed gives identical readings on every operating system. Some readings may differ from 0.1.0 in the last digit.
 - GitHub Actions moved to their current major versions
+
+### Fixed
+
+- Most reading names and alarms stayed in English when the dashboard was set to বাংলা
+- The "Open Demo" link shown when the server is offline led back to the offline server
 
 ## 0.1.0 - 2027-01-01
 

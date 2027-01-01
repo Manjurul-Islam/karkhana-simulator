@@ -6,9 +6,9 @@
 
 Test a monitoring dashboard without a factory. Run six virtual machines, interrupt power, and see whether your client can tell a single equipment fault from a plant outage. All readings are synthetic. Nothing connects to physical equipment.
 
-[Try the interactive browser demo](https://manjurul-islam.github.io/karkhana-simulator/?demo=1). This standalone preview uses an in-browser model. Run the Rust build for the API and PLC endpoints.
+[Try the interactive browser demo](https://manjurul-islam.github.io/karkhana-simulator/). It runs the same Rust engine, compiled to WebAssembly, so the readings match the app at the default seed. Run the app for the API and PLC endpoints.
 
-![Karkhana Simulator dashboard with six virtual machines](docs/dashboard.png)
+![A boiler fault, then a plant-wide power cut, then the dashboard in Bangla](docs/demo.gif)
 
 ## Start locally
 

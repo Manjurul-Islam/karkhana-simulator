@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { preview } from "vite";
 const server = await preview({
   base: "/plant/",
+  build: { outDir: "dist-demo" },
   preview: { host: "127.0.0.1", port: 4217 },
 });
 const browser = await chromium.launch({ channel: "chrome" });
@@ -20,7 +21,7 @@ try {
     });
     page.on("websocket", (s) => errors.push(s.url()));
     page.on("dialog", (d) => d.accept());
-    await page.goto(server.resolvedUrls.local[0] + "?demo=1");
+    await page.goto(server.resolvedUrls.local[0]);
     await page.waitForSelector("article");
     assert.equal(await page.locator("article").count(), 6);
     const click = (name) =>
@@ -63,7 +64,8 @@ try {
     await click("Reset");
     await page.waitForSelector(".waiting");
     await click("বাংলা");
-    await page.waitForSelector("article polyline");
+    // A steady reading draws a flat line, which Playwright counts as hidden.
+    await page.waitForSelector("article polyline", { state: "attached" });
     await page.waitForSelector("html[lang=bn]");
     await check("bn");
     await click("ইতিহাস");

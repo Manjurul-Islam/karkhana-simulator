@@ -8,7 +8,7 @@ use axum::{
     routing::{get, post},
     Json, Router,
 };
-use karkhana_simulator::{engine::Engine, protocols};
+use karkhana_simulator::{protocols, session::Session};
 use serde_json::{json, Value};
 use std::{
     collections::VecDeque,
@@ -45,10 +45,7 @@ async fn asset(uri: Uri) -> Response {
 }
 
 struct Lab {
-    engine: Engine,
-    seed: u64,
-    paused: bool,
-    speed: u64,
+    session: Session,
     history: VecDeque<Value>,
     latest: Arc<RwLock<Value>>,
     updates: watch::Sender<String>,
@@ -56,10 +53,7 @@ struct Lab {
 impl Lab {
     fn new(seed: u64) -> Self {
         let mut lab = Self {
-            engine: Engine::new(seed),
-            seed,
-            paused: false,
-            speed: 1,
+            session: Session::new(seed),
             history: VecDeque::new(),
             latest: Arc::new(RwLock::new(Value::Null)),
             updates: watch::channel(String::new()).0,
@@ -68,9 +62,7 @@ impl Lab {
         lab
     }
     fn publish(&mut self) -> Value {
-        let mut s = self.engine.snapshot();
-        s["paused"] = json!(self.paused);
-        s["speed"] = json!(self.speed);
+        let s = self.session.snapshot();
         if self
             .history
             .back()
@@ -87,33 +79,13 @@ impl Lab {
         s
     }
     fn tick(&mut self) {
-        if !self.paused {
-            for _ in 0..self.speed {
-                self.engine.step(1.0);
-            }
+        if self.session.tick() {
             self.publish();
         }
     }
     fn apply(&mut self, v: Value) -> Result<Value, String> {
-        let fields = v.as_object().ok_or("Expected one JSON command")?;
-        match fields.len() {
-            1 if v["reset"] == true => {
-                self.history.clear();
-                self.engine = Engine::new(self.seed);
-                self.speed = 1;
-                self.paused = false;
-            }
-            1 if v["paused"].is_boolean() => self.paused = v["paused"] == true,
-            1 if matches!(v["speed"].as_u64(), Some(1 | 5 | 20)) => {
-                self.speed = v["speed"].as_u64().unwrap()
-            }
-            1 if v["outage"].is_boolean() => self.engine.control(v)?,
-            2 if v["machine"].is_string()
-                && (v["running"].is_boolean() || v["fault"].is_boolean()) =>
-            {
-                self.engine.control(v)?
-            }
-            _ => return Err("Expected one valid control command".into()),
+        if self.session.apply(v)? {
+            self.history.clear();
         }
         Ok(self.publish())
     }

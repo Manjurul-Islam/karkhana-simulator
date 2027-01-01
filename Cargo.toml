@@ -7,10 +7,21 @@ description = "A synthetic textile factory lab for dashboards and integration te
 repository = "https://github.com/Manjurul-Islam/karkhana-simulator"
 publish = false
 
+[features]
+default = ["server"]
+# The HTTP and protocol listeners. Off for the WebAssembly demo.
+server = ["dep:tokio", "dep:axum", "dep:rust-embed", "dep:mime_guess"]
+
+[[bin]]
+name = "karkhana-simulator"
+path = "src/main.rs"
+required-features = ["server"]
+
 [dependencies]
-serde = { version = "1", features = ["derive"] }
 serde_json = "1"
-tokio = { version = "1", features = ["full"] }
-axum = { version = "0.8", features = ["ws"] }
-rust-embed = {version = "8", features = ["debug-embed"]}
-mime_guess = "2"
+# Same sine and exponential on every platform, so a seed gives identical readings.
+libm = "0.2"
+tokio = { version = "1", features = ["full"], optional = true }
+axum = { version = "0.8", features = ["ws"], optional = true }
+rust-embed = { version = "8", features = ["debug-embed"], optional = true }
+mime_guess = { version = "2", optional = true }
