@@ -33,6 +33,7 @@ jobs:
           bin=target/release/karkhana-simulator
           if [ "$RUNNER_OS" = Windows ]; then bin="$bin.exe"; fi
           python tests/smoke.py "$bin"
+          python tests/labs.py "$bin"
           mkdir bundle
           cp "$bin" README.md README.bn.md CHANGELOG.md LICENSE NOTICE THIRD_PARTY_NOTICES.txt bundle/
           cp -R docs examples bundle/

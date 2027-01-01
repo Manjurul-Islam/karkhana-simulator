@@ -2,7 +2,7 @@
 
 [![Build and test](https://github.com/Manjurul-Islam/karkhana-simulator/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Manjurul-Islam/karkhana-simulator/actions/workflows/check.yml) [![Latest release](https://img.shields.io/github/v/release/Manjurul-Islam/karkhana-simulator)](https://github.com/Manjurul-Islam/karkhana-simulator/releases/latest) [![License: Apache-2.0](https://img.shields.io/github/license/Manjurul-Islam/karkhana-simulator)](LICENSE)
 
-[বাংলা](README.bn.md) · [API reference](docs/api.md) · [Scenarios](docs/scenarios.md) · [Virtual PLCs](docs/protocols.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Roadmap](https://github.com/Manjurul-Islam/karkhana-simulator/issues?q=is%3Aissue+label%3Aroadmap)
+[বাংলা](README.bn.md) · [API reference](docs/api.md) · [Guided labs](docs/labs/README.md) · [Scenarios](docs/scenarios.md) · [Virtual PLCs](docs/protocols.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Roadmap](https://github.com/Manjurul-Islam/karkhana-simulator/issues?q=is%3Aissue+label%3Aroadmap)
 
 Test a monitoring dashboard without a factory. Run six virtual machines, interrupt power, and see whether your client can tell a single equipment fault from a plant outage. All readings are synthetic. Nothing connects to physical equipment.
 
@@ -39,6 +39,8 @@ Open **http://127.0.0.1:8986**. Stop with Ctrl+C. The container publishes only t
 2. Inject a boiler fault. Watch the machine status, readings and alarm. Clear the fault.
 3. Trigger a power outage instead. Compare how many machines changed state. Restore power.
 4. Set speed to 5×. Watch the trend lines, pause and inspect the history. Reset to replay from the same seed.
+
+For step-by-step exercises with questions and answers, try the three [guided labs](docs/labs/README.md). The first one needs only a browser.
 
 You can also inspect the effluent treatment plant, compressor, water softener and power house. These models illustrate software behavior, not validated process physics or industrial safety limits.
 

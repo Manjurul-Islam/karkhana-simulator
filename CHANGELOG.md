@@ -2,6 +2,12 @@
 
 Notable changes to Karkhana Simulator. Versions follow [Semantic Versioning](https://semver.org).
 
+## Unreleased
+
+### Added
+
+- Three guided labs in English and বাংলা, with questions, answers and example programs ([#3](https://github.com/Manjurul-Islam/karkhana-simulator/issues/3))
+
 ## 0.2.0 - 2027-01-02
 
 ### Added
