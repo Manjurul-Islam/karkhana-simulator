@@ -1,6 +1,8 @@
 # Karkhana Simulator
 
-[বাংলা](README.bn.md) · [API reference](docs/api.md) · [Virtual PLCs](docs/protocols.md) · [Contributing](CONTRIBUTING.md)
+[![Build and test](https://github.com/Manjurul-Islam/karkhana-simulator/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/Manjurul-Islam/karkhana-simulator/actions/workflows/check.yml) [![Latest release](https://img.shields.io/github/v/release/Manjurul-Islam/karkhana-simulator)](https://github.com/Manjurul-Islam/karkhana-simulator/releases/latest) [![License: Apache-2.0](https://img.shields.io/github/license/Manjurul-Islam/karkhana-simulator)](LICENSE)
+
+[বাংলা](README.bn.md) · [API reference](docs/api.md) · [Virtual PLCs](docs/protocols.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md) · [Roadmap](https://github.com/Manjurul-Islam/karkhana-simulator/issues?q=is%3Aissue+label%3Aroadmap)
 
 Test a monitoring dashboard without a factory. Run six virtual machines, interrupt power, and see whether your client can tell a single equipment fault from a plant outage. All readings are synthetic. Nothing connects to physical equipment.
 

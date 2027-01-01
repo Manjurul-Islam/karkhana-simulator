@@ -1,0 +1,21 @@
+name: Feature request
+description: Suggest a machine, fault, protocol or lab. English or বাংলা.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to test or teach?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+    validations:
+      required: true
+  - type: textarea
+    id: source
+    attributes:
+      label: References
+      description: Public documents that describe the behavior. Do not attach private factory data or vendor files.

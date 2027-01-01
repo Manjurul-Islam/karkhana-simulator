@@ -8,9 +8,10 @@ For a change, branch from main and add a regression test. Keep machine IDs, metr
 npm ci --prefix ui
 npm run build --prefix ui
 cargo fmt --check
+cargo clippy --locked --all-targets -- -D warnings
 cargo test --locked
 cargo build --locked
 python3 tests/smoke.py target/debug/karkhana-simulator
 ```
 
-If dependencies change, regenerate notices with `python3 scripts/notices.py` and review the diff. Open a pull request describing how to reproduce your test. Contributions are under Apache-2.0. Please report sensitive bugs privately via GitHub rather than posting secrets in an issue.
+If dependencies change, regenerate notices with `python3 scripts/notices.py` and review the diff. Open a pull request describing how to reproduce your test. Contributions are under Apache-2.0. Report security problems privately as described in [SECURITY.md](SECURITY.md). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).

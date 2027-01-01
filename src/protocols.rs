@@ -110,7 +110,7 @@ fn read_var(p: &[u8], w: &Words, limit: usize) -> Option<Vec<u8>> {
     let n = be(h, l) * width;
     if area != 132
         || be(dh, dl) != 1
-        || bit % 8 != 0
+        || !bit.is_multiple_of(8)
         || n == 0
         || n + 18 > limit
         || a + n > w.len() * 2
